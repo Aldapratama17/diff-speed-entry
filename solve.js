@@ -19,6 +19,7 @@ function search(a, b, aRuns, bRuns) {
   let distance = 0;
   let endIndex = 0;
   outer: for (let d = 1; d <= limit; d++) {
+    const interior = d < n && d < m;
     current[d + 2] = -1;
     if (offset + d + 1 > arena.length) {
       blockIndex++;
@@ -32,8 +33,10 @@ function search(a, b, aRuns, bRuns) {
       const k = 2 * j - d;
       const left = previous[j];
       const right = previous[j + 1];
-      const del = left >= 0 && left < n ? left + 1 : -1;
-      const ins = right >= 0 && right - k - 1 < m ? right : -1;
+      const del = interior ? (j && left < n ? left + 1 : -1)
+        : (left >= 0 && left < n ? left + 1 : -1);
+      const ins = interior ? (j < d && right - k - 1 < m ? right : -1)
+        : (right >= 0 && right - k - 1 < m ? right : -1);
       const deletion = del >= ins;
       let x = deletion ? del : ins;
       decisions[j] = deletion ? 1 : 2;
