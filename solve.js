@@ -9,8 +9,9 @@ function search(a, b) {
   if (m === 0) return [[1, n]];
 
   const limit = n + m;
-  let previous = new Int32Array(limit + 1);
-  let current = new Int32Array(limit + 1);
+  let previous = new Int32Array(limit + 3);
+  let current = new Int32Array(limit + 3);
+  previous[0] = previous[2] = current[0] = -1;
   const trace = [null];
   let blockIndex = 0;
   let arena = traceBlocks[0] ?? (traceBlocks[0] = new Uint8Array(1 << 18));
@@ -18,6 +19,7 @@ function search(a, b) {
   let distance = 0;
   let endIndex = 0;
   outer: for (let d = 1; d <= limit; d++) {
+    current[d + 2] = -1;
     if (offset + d + 1 > arena.length) {
       blockIndex++;
       arena = traceBlocks[blockIndex] ?? (traceBlocks[blockIndex] = new Uint8Array(Math.max(arena.length * 2, d + 1)));
@@ -28,20 +30,20 @@ function search(a, b) {
     offset += d + 1;
     for (let j = 0; j <= d; j++) {
       const k = 2 * j - d;
-      const left = j > 0 ? previous[j - 1] : -1;
-      const right = j < d ? previous[j] : -1;
+      const left = previous[j];
+      const right = previous[j + 1];
       const del = left >= 0 && left < n ? left + 1 : -1;
       const ins = right >= 0 && right - k - 1 < m ? right : -1;
       const deletion = del >= ins;
       let x = deletion ? del : ins;
       decisions[j] = deletion ? 1 : 2;
       if (x < 0) {
-        current[j] = -1;
+        current[j + 1] = -1;
         continue;
       }
       let y = x - k;
       while (a[x] === b[y]) { x++; y++; }
-      current[j] = x;
+      current[j + 1] = x;
       if (x === n && y === m) {
         distance = d;
         endIndex = j;
