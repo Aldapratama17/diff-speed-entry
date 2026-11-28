@@ -1,5 +1,7 @@
 // Forward Myers search, with exactly the makefun-diff/1 deletion tie-break.
 // Positions count consumed lines; -1 denotes an unreachable frontier entry.
+const traceBlocks = [];
+
 function search(a, b) {
   const n = a.length - 1;
   const m = b.length - 1;
@@ -7,13 +9,21 @@ function search(a, b) {
   if (m === 0) return [[1, n]];
 
   const limit = n + m;
-  let previous = new Int32Array(limit + 1);
-  let current = new Int32Array(limit + 1);
-  const trace = [Int32Array.of(0)];
-  previous[0] = 0;
+  let previous = Int32Array.of(0);
+  const trace = [previous];
+  let blockIndex = 0;
+  let arena = traceBlocks[0] ?? (traceBlocks[0] = new Int32Array(1 << 18));
+  let offset = 0;
   let distance = 0;
   let endIndex = 0;
   outer: for (let d = 1; d <= limit; d++) {
+    if (offset + d + 1 > arena.length) {
+      blockIndex++;
+      arena = traceBlocks[blockIndex] ?? (traceBlocks[blockIndex] = new Int32Array(Math.max(arena.length * 2, d + 1)));
+      offset = 0;
+    }
+    const current = arena.subarray(offset, offset + d + 1);
+    offset += d + 1;
     for (let j = 0; j <= d; j++) {
       const k = 2 * j - d;
       const left = j > 0 ? previous[j - 1] : -1;
@@ -34,10 +44,8 @@ function search(a, b) {
         break outer;
       }
     }
-    trace.push(current.slice(0, d + 1));
-    const swap = previous;
+    trace.push(current);
     previous = current;
-    current = swap;
   }
 
   // Backtrack the same predecessors chosen by the forward search. A generic
