@@ -9,20 +9,22 @@ function search(a, b) {
   if (m === 0) return [[1, n]];
 
   const limit = n + m;
-  let previous = Int32Array.of(0);
-  const trace = [previous];
+  let previous = new Int32Array(limit + 1);
+  let current = new Int32Array(limit + 1);
+  const trace = [null];
   let blockIndex = 0;
-  let arena = traceBlocks[0] ?? (traceBlocks[0] = new Int32Array(1 << 18));
+  let arena = traceBlocks[0] ?? (traceBlocks[0] = new Uint8Array(1 << 18));
   let offset = 0;
   let distance = 0;
   let endIndex = 0;
   outer: for (let d = 1; d <= limit; d++) {
     if (offset + d + 1 > arena.length) {
       blockIndex++;
-      arena = traceBlocks[blockIndex] ?? (traceBlocks[blockIndex] = new Int32Array(Math.max(arena.length * 2, d + 1)));
+      arena = traceBlocks[blockIndex] ?? (traceBlocks[blockIndex] = new Uint8Array(Math.max(arena.length * 2, d + 1)));
       offset = 0;
     }
-    const current = arena.subarray(offset, offset + d + 1);
+    const decisions = arena.subarray(offset, offset + d + 1);
+    trace.push(decisions);
     offset += d + 1;
     for (let j = 0; j <= d; j++) {
       const k = 2 * j - d;
@@ -30,7 +32,9 @@ function search(a, b) {
       const right = j < d ? previous[j] : -1;
       const del = left >= 0 && left < n ? left + 1 : -1;
       const ins = right >= 0 && right - k - 1 < m ? right : -1;
-      let x = del >= ins ? del : ins;
+      const deletion = del >= ins;
+      let x = deletion ? del : ins;
+      decisions[j] = deletion ? 1 : 2;
       if (x < 0) {
         current[j] = -1;
         continue;
@@ -44,41 +48,38 @@ function search(a, b) {
         break outer;
       }
     }
-    trace.push(current);
+    const swap = previous;
     previous = current;
+    current = swap;
   }
 
-  // Backtrack the same predecessors chosen by the forward search. A generic
-  // middle-snake split would not preserve this history on ambiguous inputs.
-  const reverse = [];
-  function append(kind, count) {
-    if (!count) return;
-    const last = reverse[reverse.length - 1];
-    if (last && last[0] === kind) last[1] += count;
-    else reverse.push([kind, count]);
-  }
-  let x = n;
+  // Follow the recorded decisions, then replay their snakes. Frontier x
+  // coordinates are unnecessary in the trace once the exact choice is known.
+  const edits = new Uint8Array(distance);
   let j = endIndex;
   for (let d = distance; d > 0; d--) {
-    const row = trace[d - 1];
-    const k = 2 * j - d;
-    const left = j > 0 ? row[j - 1] : -1;
-    const right = j < d ? row[j] : -1;
-    const del = left >= 0 && left < n ? left + 1 : -1;
-    const ins = right >= 0 && right - k - 1 < m ? right : -1;
-    if (del >= ins) {
-      append(0, x - del);
-      append(1, 1);
-      x = left;
-      j--;
-    } else {
-      append(0, x - ins);
-      append(2, 1);
-      x = right;
-    }
+    const kind = trace[d][j];
+    edits[d - 1] = kind;
+    if (kind === 1) j--;
   }
-  reverse.reverse();
-  return reverse;
+  const runs = [];
+  function append(kind, count) {
+    if (!count) return;
+    const last = runs[runs.length - 1];
+    if (last && last[0] === kind) last[1] += count;
+    else runs.push([kind, count]);
+  }
+  let x = 0;
+  let y = 0;
+  for (const kind of edits) {
+    append(kind, 1);
+    if (kind === 1) x++;
+    else y++;
+    const start = x;
+    while (a[x] === b[y]) { x++; y++; }
+    append(0, x - start);
+  }
+  return runs;
 }
 
 function lines(text) {
