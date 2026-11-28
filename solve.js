@@ -55,8 +55,12 @@ function search(a, b) {
     current = swap;
   }
 
-  // Follow the recorded decisions, then replay their snakes. Frontier x
-  // coordinates are unnecessary in the trace once the exact choice is known.
+  return replay(a, b, trace, distance, endIndex);
+}
+
+// Follow the recorded decisions, then replay their snakes. Frontier x
+// coordinates are unnecessary in the trace once the exact choice is known.
+function replay(a, b, trace, distance, endIndex) {
   const edits = new Uint8Array(distance);
   let j = endIndex;
   for (let d = distance; d > 0; d--) {
