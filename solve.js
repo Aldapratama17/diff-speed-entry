@@ -1,0 +1,184 @@
+// Forward Myers search, with exactly the makefun-diff/1 deletion tie-break.
+// Positions count consumed lines; -1 denotes an unreachable frontier entry.
+function search(a, b) {
+  const n = a.length;
+  const m = b.length;
+  if (n === 0) return m ? [[2, m]] : [];
+  if (m === 0) return [[1, n]];
+
+  const limit = n + m;
+  let previous = new Int32Array(limit + 1);
+  let current = new Int32Array(limit + 1);
+  const trace = [Int32Array.of(0)];
+  previous[0] = 0;
+  let distance = 0;
+  let endIndex = 0;
+  outer: for (let d = 1; d <= limit; d++) {
+    for (let j = 0; j <= d; j++) {
+      const k = 2 * j - d;
+      const left = j > 0 ? previous[j - 1] : -1;
+      const right = j < d ? previous[j] : -1;
+      const del = left >= 0 && left < n ? left + 1 : -1;
+      const ins = right >= 0 && right - k - 1 < m ? right : -1;
+      let x = del >= ins ? del : ins;
+      if (x < 0) {
+        current[j] = -1;
+        continue;
+      }
+      let y = x - k;
+      while (x < n && y < m && a[x] === b[y]) { x++; y++; }
+      current[j] = x;
+      if (x === n && y === m) {
+        distance = d;
+        endIndex = j;
+        break outer;
+      }
+    }
+    trace.push(current.slice(0, d + 1));
+    const swap = previous;
+    previous = current;
+    current = swap;
+  }
+
+  // Backtrack the same predecessors chosen by the forward search. A generic
+  // middle-snake split would not preserve this history on ambiguous inputs.
+  const reverse = [];
+  function append(kind, count) {
+    if (!count) return;
+    const last = reverse[reverse.length - 1];
+    if (last && last[0] === kind) last[1] += count;
+    else reverse.push([kind, count]);
+  }
+  let x = n;
+  let j = endIndex;
+  for (let d = distance; d > 0; d--) {
+    const row = trace[d - 1];
+    const k = 2 * j - d;
+    const left = j > 0 ? row[j - 1] : -1;
+    const right = j < d ? row[j] : -1;
+    const del = left >= 0 && left < n ? left + 1 : -1;
+    const ins = right >= 0 && right - k - 1 < m ? right : -1;
+    if (del >= ins) {
+      append(0, x - del);
+      append(1, 1);
+      x = left;
+      j--;
+    } else {
+      append(0, x - ins);
+      append(2, 1);
+      x = right;
+    }
+  }
+  reverse.reverse();
+  return reverse;
+}
+
+function lines(text) {
+  if (text.length === 0) return [];
+  const result = text.split('\n');
+  const last = result.length - 1;
+  for (let i = 0; i < last; i++) result[i] += '\n';
+  if (result[last] === '') result.pop();
+  return result;
+}
+
+function lineCount(text) {
+  if (!text.length) return 0;
+  let count = text.charCodeAt(text.length - 1) === 10 ? 0 : 1;
+  let at = -1;
+  while ((at = text.indexOf('\n', at + 1)) !== -1) count++;
+  return count;
+}
+
+function header(n, m, h, d, i) {
+  return `makefun-diff/1 old=${n} new=${m} hunks=${h} deleted=${d} inserted=${i}\n`;
+}
+
+function written(op, line) {
+  return line.charCodeAt(line.length - 1) === 10 ? op + line : op + line + '\n%\n';
+}
+
+export function run(input) {
+  if (input === null || typeof input !== 'object' || typeof input.old !== 'string' || typeof input.new !== 'string') {
+    throw new TypeError('makefun-diff: the input is { old, new }, two strings');
+  }
+  const oldText = input.old;
+  const newText = input.new;
+  if (oldText === newText) {
+    const n = lineCount(oldText);
+    return header(n, n, 0, 0, 0);
+  }
+  const a = lines(oldText);
+  const b = lines(newText);
+  const n = a.length;
+  const m = b.length;
+  let prefix = 0;
+  while (prefix < n && prefix < m && a[prefix] === b[prefix]) prefix++;
+  let ae = n;
+  let be = m;
+  while (ae > prefix && be > prefix && a[ae - 1] === b[be - 1]) { ae--; be--; }
+
+  // Full line strings include the terminator, so final unterminated lines get
+  // distinct IDs. Only the untrimmed middle needs hashing or search storage.
+  const ids = new Map();
+  let nextId = 1;
+  function encode(tokens, end) {
+    const result = new Int32Array(end - prefix);
+    for (let i = prefix; i < end; i++) {
+      const line = tokens[i];
+      let id = ids.get(line);
+      if (id === undefined) { id = nextId++; ids.set(line, id); }
+      result[i - prefix] = id;
+    }
+    return result;
+  }
+  const runs = search(encode(a, ae), encode(b, be));
+  const changes = [];
+  let o = prefix;
+  let p = prefix;
+  let deleted = 0;
+  let inserted = 0;
+  let change;
+  for (const [kind, count] of runs) {
+    if (kind === 0) {
+      o += count;
+      p += count;
+      change = undefined;
+    } else {
+      if (change === undefined) {
+        change = { o, p, d: 0, i: 0 };
+        changes.push(change);
+      }
+      if (kind === 1) { change.d += count; o += count; deleted += count; }
+      else { change.i += count; p += count; inserted += count; }
+    }
+  }
+
+  const out = [''];
+  let hunks = 0;
+  for (let first = 0; first < changes.length;) {
+    let end = first + 1;
+    while (end < changes.length && changes[end].o - changes[end - 1].o - changes[end - 1].d <= 6) end++;
+    const startChange = changes[first];
+    const last = changes[end - 1];
+    const os = Math.max(0, startChange.o - 3);
+    const ns = startChange.p - (startChange.o - os);
+    const after = Math.min(3, n - last.o - last.d);
+    const oe = last.o + last.d + after;
+    const ne = last.p + last.i + after;
+    out.push(`@ ${os + 1} ${oe - os} ${ns + 1} ${ne - ns}\n`);
+    let at = os;
+    for (let c = first; c < end; c++) {
+      const change = changes[c];
+      for (; at < change.o; at++) out.push(written('=', a[at]));
+      for (let i = change.o; i < change.o + change.d; i++) out.push(written('-', a[i]));
+      for (let i = change.p; i < change.p + change.i; i++) out.push(written('+', b[i]));
+      at = change.o + change.d;
+    }
+    for (; at < oe; at++) out.push(written('=', a[at]));
+    hunks++;
+    first = end;
+  }
+  out[0] = header(n, m, hunks, deleted, inserted);
+  return out.join('');
+}
