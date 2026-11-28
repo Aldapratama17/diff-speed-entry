@@ -85,8 +85,11 @@ function lines(text) {
   if (text.length === 0) return [];
   const result = text.split('\n');
   const last = result.length - 1;
-  for (let i = 0; i < last; i++) result[i] += '\n';
+  // Terminated lines use their split string directly. A synthetic LF marks
+  // the final unterminated line, keeping its key distinct without copying all
+  // the other lines into concatenated strings.
   if (result[last] === '') result.pop();
+  else result[last] += '\n';
   return result;
 }
 
@@ -103,7 +106,7 @@ function header(n, m, h, d, i) {
 }
 
 function written(op, line) {
-  return line.charCodeAt(line.length - 1) === 10 ? op + line : op + line + '\n%\n';
+  return line.charCodeAt(line.length - 1) === 10 ? op + line + '%\n' : op + line + '\n';
 }
 
 export function run(input) {
@@ -133,8 +136,8 @@ export function run(input) {
   let be = m;
   while (ae > prefix && be > prefix && a[ae - 1] === b[be - 1]) { ae--; be--; }
 
-  // Full line strings include the terminator, so final unterminated lines get
-  // distinct IDs. Only the untrimmed middle needs hashing or search storage.
+  // The unterminated-line marker is part of its key, so it gets a distinct ID.
+  // Only the untrimmed middle needs hashing or search storage.
   const ids = new Map();
   let nextId = 1;
   function encode(tokens, end) {
