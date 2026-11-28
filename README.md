@@ -1,4 +1,4 @@
-# Exact makefun-diff/1 implementation
+# Exact diff-tool implementation
 
 `solve.js` exports dependency-free `run({ old, new })`. `main.ts` reads
 `/input/cases.json` and writes `/output/answers.json`. For local runs,
@@ -43,6 +43,6 @@ inputs, and the same driver settings (`--no-incremental-marking`):
 | `node ref/main.ts` | 7.719 | 6.619 | 0.453 | 7.072 |
 
 This run used 3.88 times less CPU time. Both drivers' output files compared
-byte-for-byte equal. Output directories were `/tmp/makefun-diff-fast` and
-`/tmp/makefun-diff-baseline`, with `MAKEFUN_INPUT_DIR` pointing to
+byte-for-byte equal. Output directories were `/tmp/reference-diff-fast` and
+`/tmp/reference-diff-baseline`, with `MAKEFUN_INPUT_DIR` pointing to
 `practice/input`.
