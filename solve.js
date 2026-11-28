@@ -112,6 +112,13 @@ export function run(input) {
   const b = lines(newText);
   const n = a.length;
   const m = b.length;
+  if (n === 0 || m === 0) {
+    const tokens = n === 0 ? b : a;
+    const op = n === 0 ? '+' : '-';
+    const out = [header(n, m, 1, n, m), `@ 1 ${n} 1 ${m}\n`];
+    for (const line of tokens) out.push(written(op, line));
+    return out.join('');
+  }
   let prefix = 0;
   while (prefix < n && prefix < m && a[prefix] === b[prefix]) prefix++;
   let ae = n;
@@ -132,7 +139,9 @@ export function run(input) {
     }
     return result;
   }
-  const runs = search(encode(a, ae), encode(b, be));
+  const runs = ae === prefix ? [[2, be - prefix]]
+    : be === prefix ? [[1, ae - prefix]]
+    : search(encode(a, ae), encode(b, be));
   const changes = [];
   let o = prefix;
   let p = prefix;
