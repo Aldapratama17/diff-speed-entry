@@ -1,3 +1,7 @@
+[![dev rate](https://make.fun/badge/diff-speed-01-run-20261126.svg)](https://make.fun/c/diff-speed-01-run-20261126)
+[![rank](https://make.fun/badge/diff-speed-01-run-20261126/Aldapratama17/diff-speed-entry/rank.svg)](https://make.fun/c/diff-speed-01-run-20261126)
+[![reward](https://make.fun/badge/diff-speed-01-run-20261126/Aldapratama17/diff-speed-entry/reward.svg)](https://make.fun/c/diff-speed-01-run-20261126)
+
 # Exact diff-tool implementation
 
 `solve.js` exports dependency-free `run({ old, new })`. `main.ts` reads
