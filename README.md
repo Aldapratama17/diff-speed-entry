@@ -2,7 +2,7 @@
 
 `solve.js` exports dependency-free `run({ old, new })`. `main.ts` reads
 `/input/cases.json` and writes `/output/answers.json`. For local runs,
-`MAKEFUN_INPUT_DIR` and `MAKEFUN_OUTPUT_DIR` override those directories.
+`INPUT_DIR` and `OUTPUT_DIR` override those directories.
 Node 22 supports the driver directly.
 
 The implementation counts lines without tokenizing identical texts, directly
@@ -44,5 +44,5 @@ inputs, and the same driver settings (`--no-incremental-marking`):
 
 This run used 3.88 times less CPU time. Both drivers' output files compared
 byte-for-byte equal. Output directories were `/tmp/reference-diff-fast` and
-`/tmp/reference-diff-baseline`, with `MAKEFUN_INPUT_DIR` pointing to
+`/tmp/reference-diff-baseline`, with `INPUT_DIR` pointing to
 `practice/input`.
