@@ -2,7 +2,7 @@
 // Positions count consumed lines; -1 denotes an unreachable frontier entry.
 const traceBlocks = [];
 
-function search(a, b) {
+function search(a, b, aRuns, bRuns) {
   const n = a.length - 1;
   const m = b.length - 1;
   if (n === 0) return m ? [[2, m]] : [];
@@ -42,7 +42,13 @@ function search(a, b) {
         continue;
       }
       let y = x - k;
-      while (a[x] === b[y]) { x++; y++; }
+      while (a[x] === b[y]) {
+        const aEnd = aRuns[x];
+        const bEnd = bRuns[y];
+        const length = Math.min(aEnd - x, bEnd - y);
+        x += length;
+        y += length;
+      }
       current[j + 1] = x;
       if (x === n && y === m) {
         distance = d;
@@ -112,6 +118,16 @@ function header(n, m, h, d, i) {
   return `makefun-diff/1 old=${n} new=${m} hunks=${h} deleted=${d} inserted=${i}\n`;
 }
 
+function runEnds(tokens) {
+  const result = new Int32Array(tokens.length);
+  let end = tokens.length - 1;
+  result[end] = end;
+  for (let i = end - 1; i >= 0; i--) {
+    result[i] = tokens[i] === tokens[i + 1] ? result[i + 1] : i + 1;
+  }
+  return result;
+}
+
 function written(op, line) {
   return line.charCodeAt(line.length - 1) === 10 ? op + line + '%\n' : op + line + '\n';
 }
@@ -167,7 +183,11 @@ export function run(input) {
   }
   const runs = ae === prefix ? [[2, be - prefix]]
     : be === prefix ? [[1, ae - prefix]]
-    : search(encode(a, ae), encode(b, be));
+    : (() => {
+      const oldIds = encode(a, ae);
+      const newIds = encode(b, be);
+      return search(oldIds, newIds, runEnds(oldIds), runEnds(newIds));
+    })();
   const changes = [];
   let o = prefix;
   let p = prefix;
