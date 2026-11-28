@@ -147,6 +147,12 @@ export function run(input) {
     // Distinct end sentinels terminate snakes without two bounds checks.
     const result = new Int32Array(end - prefix + 1);
     result[end - prefix] = tokens === a ? 0 : -1;
+    if (tokens === b) {
+      // New-only keys cannot match any old line; their mutual identities do
+      // not matter because the search only compares across the two sides.
+      for (let i = prefix; i < end; i++) result[i - prefix] = ids.get(tokens[i]) ?? -1;
+      return result;
+    }
     for (let i = prefix; i < end; i++) {
       const line = tokens[i];
       let id = ids.get(line);
