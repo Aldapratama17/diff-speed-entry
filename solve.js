@@ -1,8 +1,8 @@
 // Forward Myers search, with exactly the makefun-diff/1 deletion tie-break.
 // Positions count consumed lines; -1 denotes an unreachable frontier entry.
 function search(a, b) {
-  const n = a.length;
-  const m = b.length;
+  const n = a.length - 1;
+  const m = b.length - 1;
   if (n === 0) return m ? [[2, m]] : [];
   if (m === 0) return [[1, n]];
 
@@ -26,7 +26,7 @@ function search(a, b) {
         continue;
       }
       let y = x - k;
-      while (x < n && y < m && a[x] === b[y]) { x++; y++; }
+      while (a[x] === b[y]) { x++; y++; }
       current[j] = x;
       if (x === n && y === m) {
         distance = d;
@@ -130,7 +130,9 @@ export function run(input) {
   const ids = new Map();
   let nextId = 1;
   function encode(tokens, end) {
-    const result = new Int32Array(end - prefix);
+    // Distinct end sentinels terminate snakes without two bounds checks.
+    const result = new Int32Array(end - prefix + 1);
+    result[end - prefix] = tokens === a ? 0 : -1;
     for (let i = prefix; i < end; i++) {
       const line = tokens[i];
       let id = ids.get(line);
